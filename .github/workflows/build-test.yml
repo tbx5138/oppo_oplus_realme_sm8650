@@ -5,7 +5,6 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-22.04
-
     steps:
       - name: Checkout My Code
         uses: actions/checkout@v4
@@ -17,11 +16,8 @@ jobs:
 
       - name: Download and Patch Kernel Source
         run: |
-          # 强制拉取对应 118 的旧分支 v_15.0.0
           git clone --depth=1 -b oneplus/sm8650_v_15.0.0_ace_3_pro https://github.com/OnePlusOSS/android_kernel_common_oneplus_sm8650.git kernel_src
           cd kernel_src
-          
-          # 清理缺失的 Kconfig 引用
           sed -i '/source "drivers\/soc\/oplus/d' drivers/soc/Kconfig
           sed -i '/source "kernel\/oplus_cpu/d' init/Kconfig
           sed -i '/source "drivers\/oplus/d' drivers/Kconfig
@@ -31,8 +27,8 @@ jobs:
 
       - name: Build Module
         run: |
-          # 编译模块
-          make ARCH=arm64 LLVM=1 NM=llvm-nm -C kernel_src M=${{ github.workspace }} KDIR=${{ github.workspace }}/kernel_src modules
+          # 使用绝对路径调用 Kbuild 系统编译外部模块
+          make -C ${{ github.workspace }}/kernel_src M=${{ github.workspace }} ARCH=arm64 LLVM=1 NM=llvm-nm modules
 
       - name: Upload Finished Module
         uses: actions/upload-artifact@v4
